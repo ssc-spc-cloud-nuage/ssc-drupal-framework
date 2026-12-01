@@ -260,7 +260,7 @@
         },
         "patches": {
             "drupal/core": {
-                "2942975 - allow LB setup to be exported with content": "https://www.drupal.org/files/issues/2025-12-19/%20json-api-layout-fix-D11.3-2942975-281.patch",
+                "local - (2942975) allow LB setup to be exported with content (#281 + #270 D11 getSupportedTypes fix)": "https://raw.githubusercontent.com/ssc-spc-cloud-nuage/ssc-drupal-framework/main/patches/2942975-281-layout-builder-rest-D11.3-supported-types.patch",
                 "2979914 - add placeholder to Views search field": "https://www.drupal.org/files/issues/2020-10-03/2979914-17.patch",
                 "2944173 - allow tokens in url of links (ckeditor)": "https://www.drupal.org/files/issues/2021-10-01/xss_attrs-2944173-60.patch",
                 "3239705 - make link fields sortable": "https://www.drupal.org/files/issues/2021-10-06/make_link_fields_click_sortable-3239705-7.patch",
@@ -402,6 +402,9 @@
             },
             "drupal/viewscss": {
                 "local - silence errors": "https://raw.githubusercontent.com/ssc-spc-cloud-nuage/ssc-drupal-framework/main/patches/viewscss-silence_errors.patch"
+            },
+            "drupal/viewfield": {
+                "local - ViewfieldNormalizer claims every entity reference item": "https://raw.githubusercontent.com/ssc-spc-cloud-nuage/ssc-drupal-framework/main/patches/viewfield-normalizer-d11-supported-types.patch"
             },
             "drupal/block_field": {
                 "3558223 - widget not listing blocks on FR form": "https://www.drupal.org/files/issues/2026-05-26/3558223-field-widget-multilingual.patch"

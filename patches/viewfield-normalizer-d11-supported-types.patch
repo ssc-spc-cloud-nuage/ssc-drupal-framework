@@ -1,0 +1,28 @@
+diff --git a/src/Normalizer/ViewfieldNormalizer.php b/src/Normalizer/ViewfieldNormalizer.php
+index ea4879d1..0b9afdab 100644
+--- a/src/Normalizer/ViewfieldNormalizer.php
++++ b/src/Normalizer/ViewfieldNormalizer.php
+@@ -3,6 +3,7 @@
+ namespace Drupal\viewfield\Normalizer;
+ 
+ use Drupal\hal\Normalizer\EntityReferenceItemNormalizer;
++use Drupal\viewfield\Plugin\Field\FieldType\ViewfieldItem;
+ 
+ /**
+  * A normalizer to handle Viewfiled fields.
+@@ -14,6 +15,15 @@ class ViewfieldNormalizer extends EntityReferenceItemNormalizer {
+    */
+   protected $supportedInterfaceOrClass = 'Drupal\viewfield\Plugin\Field\FieldType\ViewfieldItem';
+ 
++  /**
++   * {@inheritdoc}
++   */
++  public function getSupportedTypes(?string $format): array {
++    return [
++      ViewfieldItem::class => TRUE,
++    ];
++  }
++
+   /**
+    * {@inheritdoc}
+    */
