@@ -263,7 +263,7 @@
         },
         "patches": {
             "drupal/core": {
-                "local - (2942975) allow LB setup to be exported with content (#281 + #270 D11 getSupportedTypes fix)": "https://raw.githubusercontent.com/ssc-spc-cloud-nuage/ssc-drupal-framework/main/patches/2942975-281-layout-builder-rest-D11.3-supported-types.patch",
+                "local - (2942975) allow LB setup to be exported with content (#281 + #270 D11 getSupportedTypes fix, normalize(): array for 11.4)": "https://raw.githubusercontent.com/ssc-spc-cloud-nuage/ssc-drupal-framework/main/patches/2942975-281-layout-builder-rest-D11.4-supported-types.patch",
                 "2979914 - add placeholder to Views search field": "https://www.drupal.org/files/issues/2020-10-03/2979914-17.patch",
                 "2944173 - allow tokens in url of links (ckeditor)": "https://www.drupal.org/files/issues/2021-10-01/xss_attrs-2944173-60.patch",
                 "3239705 - make link fields sortable": "https://www.drupal.org/files/issues/2021-10-06/make_link_fields_click_sortable-3239705-7.patch",
