@@ -48,37 +48,6 @@ function ssc_common_help($route_name, RouteMatchInterface $route_match) {
 }
 
 /**
- * Implements hook_requirements().
- */
-function ssc_common_requirements($phase): array {
-  $requirements = [];
-  // Report SSC version
-  if ($phase == 'runtime') {
-    $git_info = @file_get_contents('./git_release.txt') ?: '';
-    if ($git_info) {
-      $lines = preg_split('/\s+/', $git_info);
-      $description[] = t('Release/Commit: ') . $lines[0];
-      if (isset($lines[2]) && !empty($lines[2])) {
-        $description[] = t('Framework version: ') . $lines[2];
-      }
-      $description[] = t('Release date: ') . $lines[1];
-
-      $build = [
-        '#theme' => 'item_list',
-        '#items' => $description,
-      ];
-
-      $requirements['ssc-plus'] = [
-        'title' => t('SSC'),
-        'value' => \Drupal::service('renderer')->renderInIsolation($build),
-        'severity' => REQUIREMENT_INFO,
-      ];
-    }
-  }
-  return $requirements;
-}
-
-/**
  * Implements hook_form_alter().
  *
  * @todo: these should be weighted but obvious method doesn't work.
