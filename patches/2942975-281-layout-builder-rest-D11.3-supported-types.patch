@@ -85,7 +85,7 @@ index a992b46ecd4..40f376ea977 100644
 -    // Do not expose the actual layout sections in normalization.
 -    // @todo Determine what to expose here in
 -    //   https://www.drupal.org/node/2942975.
-+  public function normalize($object, $format = NULL, array $context = []): array|string|int|float|bool|\ArrayObject|NULL {
++  public function normalize($object, $format = NULL, array $context = []): array {
 +    $data = parent::normalize($object, $format, $context);
 +    if (!empty($data['third_party_settings']['layout_builder']['sections'])) {
 +      $sections = &$data['third_party_settings']['layout_builder']['sections'];
