@@ -1,0 +1,26 @@
+--- a/src/Hook/EntityHooks.php
++++ b/src/Hook/EntityHooks.php
+@@ -105,12 +105,8 @@
+           }
+           $target_storage = $this->entityTypeManager->getStorage($target_entity_type_id);
+           if ($target_storage instanceof TranslatableRevisionableStorageInterface) {
+-            $items = $entity->get($field_name);
+-            $translation_items = NULL;
+-            if (!$new_revision->isDefaultTranslation() && $storage instanceof TranslatableRevisionableStorageInterface) {
+-              $translation_items = $items;
+-              $items = $storage->load($new_revision->id())->get($field_name);
+-            }
++            $items = $new_revision->get($field_name);
++            $translation_items = $entity->get($field_name);
+             $values = [];
+             foreach ($items as $delta => $item) {
+               // If the target entity is missing, let's skip it.
+@@ -148,7 +144,7 @@
+                   $target_entity = $item->entity->getTranslation($active_langcode);
+                 }
+               }
+-              $revised_entity = $target_storage->createRevision($target_entity, $new_revision->isDefaultRevision(), $keep_untranslatable_fields);
++              $revised_entity = $target_storage->createRevision($target_entity, TRUE, $keep_untranslatable_fields);
+               // Restore the revision ID.
+               $revision_key = $revised_entity->getEntityType()->getKey('revision');
+               $revised_entity->set($revision_key, $revised_entity->getLoadedRevisionId());

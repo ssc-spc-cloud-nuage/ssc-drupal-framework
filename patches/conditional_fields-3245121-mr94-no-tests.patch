@@ -1,0 +1,159 @@
+diff --git a/src/ConditionalFieldsFormHelper.php b/src/ConditionalFieldsFormHelper.php
+index d7dabdd..90f174e 100644
+--- a/src/ConditionalFieldsFormHelper.php
++++ b/src/ConditionalFieldsFormHelper.php
+@@ -285,8 +285,10 @@ class ConditionalFieldsFormHelper {
+         $dependent_form_field['#conditional_fields_reset_if_untriggered'] = TRUE;
+       }
+ 
+-      if (!empty($options['values']) && is_string($options['values'])) {
+-        $options['values'] = explode("\r\n", $options['values']);
++      // Configuration saved before 'values' was stored as a sequence still
++      // holds the raw newline-delimited string.
++      if (!empty($options['values'])) {
++        $options['values'] = Conditions::splitValues($options['values']);
+       }
+ 
+       $options['selector'] = $this->getSelector($options['selector'], $dependee_form_field);
+@@ -1185,8 +1187,10 @@ class ConditionalFieldsFormHelper {
+       return TRUE;
+     }
+ 
+-    if (!empty($options['values']) && is_string($options['values'])) {
+-      $options['values'] = explode("\r\n", $options['values']);
++    // Configuration saved before 'values' was stored as a sequence still
++    // holds the raw newline-delimited string.
++    if (!empty($options['values'])) {
++      $options['values'] = Conditions::splitValues($options['values']);
+     }
+ 
+     switch ($options['values_set']) {
+diff --git a/src/ConditionalFieldsHandlerBase.php b/src/ConditionalFieldsHandlerBase.php
+index de78701..31515ab 100644
+--- a/src/ConditionalFieldsHandlerBase.php
++++ b/src/ConditionalFieldsHandlerBase.php
+@@ -24,22 +24,11 @@ abstract class ConditionalFieldsHandlerBase implements ConditionalFieldsHandlers
+    */
+   public function getConditionValues(array $options) {
+ 
+-    if (isset($options['values'])) {
+-      $value_data = $options['values'];
++    if (!isset($options['values'])) {
++      return $options;
+     }
+-    else {
+-      $value_data = $options;
+-    }
+-    if (is_array($value_data)) {
+-      $values = $value_data;
+-    }
+-    elseif (is_string($value_data)) {
+-      $values = preg_split("/[\r\n]+/", $value_data);
+-    }
+-    else {
+-      $values = [];
+-    }
+-    return $values;
++
++    return Conditions::splitValues($options['values']);
+   }
+ 
+ }
+diff --git a/src/Conditions.php b/src/Conditions.php
+index 7b67bb9..2430997 100644
+--- a/src/Conditions.php
++++ b/src/Conditions.php
+@@ -29,6 +29,26 @@ class Conditions {
+     $this->moduleHandler = $module_handler;
+   }
+ 
++  /**
++   * Normalizes a stored or submitted 'values' setting into a list of values.
++   *
++   * The 'Set of values' setting is entered as a textarea, one value per line,
++   * but is stored as a sequence. Configuration saved before that was the case
++   * still holds the raw newline-delimited string, so both shapes are accepted,
++   * and empty lines are dropped either way.
++   */
++  public static function splitValues(mixed $values): array {
++    if (is_array($values)) {
++      return array_values($values);
++    }
++
++    if (is_string($values) && trim($values) !== '') {
++      return preg_split("/[\r\n]+/", trim($values), -1, PREG_SPLIT_NO_EMPTY);
++    }
++
++    return [];
++  }
++
+   /**
+    * Provides default options for a dependency.
+    */
+diff --git a/src/Form/ConditionalFieldEditForm.php b/src/Form/ConditionalFieldEditForm.php
+index 3c5d49f..bf68058 100644
+--- a/src/Form/ConditionalFieldEditForm.php
++++ b/src/Form/ConditionalFieldEditForm.php
+@@ -349,7 +349,10 @@ class ConditionalFieldEditForm extends FormBase {
+           continue;
+         }
+         else {
+-          $settings[$key] = $value;
++          // The 'Set of values' textarea submits one value per line, but the
++          // setting is stored as a sequence.
++          // @see conditional_fields.schema.yml
++          $settings[$key] = $key === 'values' ? Conditions::splitValues($value) : $value;
+         }
+       }
+ 
+diff --git a/conditional_fields.post_update.php b/conditional_fields.post_update.php
+new file mode 100644
+index 0000000..53c1c1b
+--- /dev/null
++++ b/conditional_fields.post_update.php
+@@ -0,0 +1,45 @@
++<?php
++
++/**
++ * @file
++ * Post update functions for the Conditional Fields module.
++ */
++
++use Drupal\conditional_fields\Conditions;
++
++/**
++ * Converts the 'Set of values' condition setting from a string to a sequence.
++ */
++function conditional_fields_post_update_convert_values_to_sequence(&$sandbox) {
++  $storage = \Drupal::entityTypeManager()->getStorage('entity_form_display');
++
++  /** @var \Drupal\Core\Entity\Display\EntityFormDisplayInterface $display */
++  foreach ($storage->loadMultiple() as $display) {
++    $display_changed = FALSE;
++
++    foreach ($display->getComponents() as $field_name => $component) {
++      if (empty($component['third_party_settings']['conditional_fields'])) {
++        continue;
++      }
++
++      $component_changed = FALSE;
++      foreach ($component['third_party_settings']['conditional_fields'] as $uuid => $condition) {
++        if (!isset($condition['settings']['values']) || is_array($condition['settings']['values'])) {
++          continue;
++        }
++
++        $component['third_party_settings']['conditional_fields'][$uuid]['settings']['values'] = Conditions::splitValues($condition['settings']['values']);
++        $component_changed = TRUE;
++      }
++
++      if ($component_changed) {
++        $display->setComponent($field_name, $component);
++        $display_changed = TRUE;
++      }
++    }
++
++    if ($display_changed) {
++      $display->save();
++    }
++  }
++}

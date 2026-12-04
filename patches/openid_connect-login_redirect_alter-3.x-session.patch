@@ -1,0 +1,17 @@
+diff --git a/src/OpenIDConnectSession.php b/src/OpenIDConnectSession.php
+--- a/src/OpenIDConnectSession.php
++++ b/src/OpenIDConnectSession.php
+@@ -130,6 +130,13 @@
+       ?: $this->configFactory->get('openid_connect.settings')
+         ->get('redirect_login')
+       ?: '';
++
++    // Allow modules to alter the post-login destination.
++    // @see hook_openid_connect_login_redirect()
++    $altered_destination = \Drupal::moduleHandler()
++      ->invokeAll('openid_connect_login_redirect', [$destination]);
++    $destination = !empty($altered_destination) ? $altered_destination[0] : $destination;
++
+     $langcode = $session['langcode'] ?:
+       $this->languageManager->getCurrentLanguage()->getId();
+     $language = $this->languageManager->getLanguage($langcode);
