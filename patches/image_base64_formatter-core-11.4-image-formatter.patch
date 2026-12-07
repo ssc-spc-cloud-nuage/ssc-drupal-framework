@@ -1,0 +1,64 @@
+--- a/src/Plugin/Field/FieldFormatter/ImageBase64Formatter.php
++++ b/src/Plugin/Field/FieldFormatter/ImageBase64Formatter.php
+@@ -14,6 +14,7 @@
+ use Drupal\Core\Render\Markup;
+ use Drupal\Core\Session\AccountInterface;
+ use Drupal\Core\Url;
++use Drupal\image\ImageDerivativeUtilities;
+ use Drupal\image\Plugin\Field\FieldFormatter\ImageFormatter;
+ use Symfony\Component\DependencyInjection\ContainerInterface;
+ 
+@@ -31,20 +32,6 @@
+ class ImageBase64Formatter extends ImageFormatter {
+ 
+   /**
+-   * The current user.
+-   *
+-   * @var \Drupal\Core\Session\AccountInterface
+-   */
+-  protected $currentUser;
+-
+-  /**
+-   * The image style entity storage.
+-   *
+-   * @var \Drupal\Core\Entity\EntityStorageInterface
+-   */
+-  protected $imageStyleStorage;
+-
+-  /**
+    * The image factory service.
+    *
+    * @var \Drupal\Core\Image\ImageFactory
+@@ -59,20 +46,12 @@
+   protected FileSystem $fileSystem;
+ 
+   /**
+-   * The file URL generator.
+-   *
+-   * @var \Drupal\Core\File\FileUrlGeneratorInterface
+-   */
+-  protected $fileUrlGenerator;
+-
+-  /**
+    * {@inheritdoc}
+    */
+-  public function __construct($plugin_id, $plugin_definition, FieldDefinitionInterface $field_definition, array $settings, $label, $view_mode, array $third_party_settings, AccountInterface $current_user, EntityStorageInterface $image_style_storage, ImageFactory $image_factory, FileSystem $fileSystem, FileUrlGeneratorInterface $file_url_generator) {
+-    parent::__construct($plugin_id, $plugin_definition, $field_definition, $settings, $label, $view_mode, $third_party_settings, $current_user, $image_style_storage, $file_url_generator);
++  public function __construct($plugin_id, $plugin_definition, FieldDefinitionInterface $field_definition, array $settings, $label, $view_mode, array $third_party_settings, AccountInterface $current_user, EntityStorageInterface $image_style_storage, ImageFactory $image_factory, FileSystem $fileSystem, FileUrlGeneratorInterface $file_url_generator, ?ImageDerivativeUtilities $image_derivative_utilities = NULL) {
++    parent::__construct($plugin_id, $plugin_definition, $field_definition, $settings, $label, $view_mode, $third_party_settings, $current_user, $image_style_storage, $file_url_generator, $image_derivative_utilities ?? \Drupal::service(ImageDerivativeUtilities::class));
+     $this->imageFactory = $image_factory;
+     $this->fileSystem = $fileSystem;
+-    $this->fileUrlGenerator = $file_url_generator;
+   }
+ 
+   /**
+@@ -91,7 +70,8 @@
+       $container->get('entity_type.manager')->getStorage('image_style'),
+       $container->get('image.factory'),
+       $container->get('file_system'),
+-      $container->get('file_url_generator')
++      $container->get('file_url_generator'),
++      $container->get(ImageDerivativeUtilities::class)
+     );
+   }
+ 

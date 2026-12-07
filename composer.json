@@ -301,8 +301,12 @@
                 "3595734 - settings schema: password/key types do not exist, use string": "https://git.drupalcode.org/-/project/72403/uploads/a87df1f65e472e9d434945a4657ddc6a/azure_key_vault-settings-schema-types.patch",
                 "3595735 - client ID field is a password field, use textfield": "https://git.drupalcode.org/-/project/72403/uploads/67b137e8d68b76052d99f599ff9328eb/azure_key_vault-client-id-textfield.patch"
             },
+            "drupal/image_base64_formatter": {
+                "local - core 11.4 ImageFormatter: typed fileUrlGenerator + ImageDerivativeUtilities": "https://raw.githubusercontent.com/ssc-spc-cloud-nuage/ssc-drupal-framework/main/patches/image_base64_formatter-core-11.4-image-formatter.patch"
+            },
             "drupal/bg_image_formatter": {
-                "3254830 - add parent entity id token": "https://www.drupal.org/files/issues/2021-12-17/entity_id_token-3254830-6.patch"
+                "3254830 - add parent entity id token": "https://www.drupal.org/files/issues/2021-12-17/entity_id_token-3254830-6.patch",
+                "local - core 11.4 ImageFormatter needs ImageDerivativeUtilities": "https://raw.githubusercontent.com/ssc-spc-cloud-nuage/ssc-drupal-framework/main/patches/bg_image_formatter-core-11.4-image-derivative-utilities.patch"
             },
             "drupal/bootstrap_layouts": {
                 "3376161 - section admin labels": "https://www.drupal.org/files/issues/2023-07-21/add-admin-labels.patch"
