@@ -1,0 +1,421 @@
+diff --git a/config/install/smtp.settings.yml b/config/install/smtp.settings.yml
+index 94c9c6f..0dbf321 100644
+--- a/config/install/smtp.settings.yml
++++ b/config/install/smtp.settings.yml
+@@ -6,7 +6,7 @@ smtp_protocol: 'standard'
+ smtp_autotls: true
+ smtp_timeout: 30
+ smtp_username: ''
+-smtp_password: ''
++smtp_password_key: ''
+ smtp_from: ''
+ smtp_fromname: ''
+ smtp_client_hostname: ''
+diff --git a/config/schema/smtp.schema.yml b/config/schema/smtp.schema.yml
+index 6e5dbc0..323b610 100644
+--- a/config/schema/smtp.schema.yml
++++ b/config/schema/smtp.schema.yml
+@@ -26,9 +26,9 @@ smtp.settings:
+     smtp_username:
+       type: string
+       label: 'Username'
+-    smtp_password:
++    smtp_password_key:
+       type: string
+-      label: 'Password'
++      label: 'Password (Key ID)'
+     smtp_from:
+       type: email
+       label: 'E-mail from address'
+diff --git a/smtp.info.yml b/smtp.info.yml
+index 7b87e78..7ef87d7 100644
+--- a/smtp.info.yml
++++ b/smtp.info.yml
+@@ -4,3 +4,5 @@ package: Mail
+ type: module
+ core_version_requirement: ^10.3 || ^11 || ^12
+ configure: smtp.config
++dependencies:
++  - key:key
+diff --git a/smtp.post_update.php b/smtp.post_update.php
+index 1141169..c25ffdd 100644
+--- a/smtp.post_update.php
++++ b/smtp.post_update.php
+@@ -46,3 +46,40 @@ function smtp_post_update_connection_typo() {
+   // Empty update to cause a cache rebuild so that the service changes are read.
+   // Caused by this typo: https://www.drupal.org/project/smtp/issues/3150369
+ }
++
++/**
++ * Moves the SMTP password out of config and into a Key.
++ *
++ * Passwords are only read from a Key entity (smtp_password_key). This removes
++ * any plain-text smtp_password from config; sites that authenticate must
++ * create a Key holding the password and select it on the SMTP settings form
++ * (admin/config/system/smtp), or outgoing mail authentication will fail.
++ */
++function smtp_post_update_password_to_key() {
++  $config = \Drupal::configFactory()->getEditable('smtp.settings');
++
++  // Earlier versions of this change did this in smtp_update_8010(), a number
++  // that 8.x-1.5 uses for something else. Sites that ran the earlier version
++  // already have smtp_password_key and skipped the 8.x-1.5 update, so make up
++  // for that here.
++  if ($config->get('smtp_password_key') !== NULL) {
++    $advanced = \Drupal::configFactory()->getEditable('smtp.advanced');
++    if (!$advanced->isNew()) {
++      $advanced->set('ssl__verify_peer', TRUE)
++        ->set('ssl__verify_peer_name', TRUE)
++        ->set('ssl__SNI_enabled', TRUE)
++        ->save();
++    }
++  }
++  else {
++    $config->set('smtp_password_key', '');
++  }
++
++  $needs_key = $config->get('smtp_password') && !$config->get('smtp_password_key');
++  $config->clear('smtp_password')->save();
++
++  if ($needs_key) {
++    \Drupal::logger('smtp')->warning('The SMTP module no longer stores the SMTP password in configuration. Create a Key with the previous password and select it on the SMTP settings form (admin/config/system/smtp), or authenticated outgoing mail will fail.');
++    return t('SMTP now requires the Key module to store the authentication password. Create a Key with your SMTP password and select it on the SMTP settings form (admin/config/system/smtp).');
++  }
++}
+diff --git a/smtp.services.yml b/smtp.services.yml
+index bc947b9..dbc8f08 100644
+--- a/smtp.services.yml
++++ b/smtp.services.yml
+@@ -22,6 +22,7 @@ services:
+       - '@smtp.logger'
+       - '@plugin.manager.mail'
+       - '@module_handler'
++      - '@key.repository'
+ 
+   # Hook classes. Drupal 11.1 and later register these on their own; the
+   # definitions are for the procedural hooks that earlier versions call.
+diff --git a/src/ConnectionTester/ConnectionTester.php b/src/ConnectionTester/ConnectionTester.php
+index cd5de35..8712d81 100644
+--- a/src/ConnectionTester/ConnectionTester.php
++++ b/src/ConnectionTester/ConnectionTester.php
+@@ -6,6 +6,7 @@ use Drupal\Core\Config\ConfigFactory;
+ use Drupal\Core\Extension\ModuleHandlerInterface;
+ use Drupal\Core\Mail\MailManagerInterface;
+ use Drupal\Core\StringTranslation\StringTranslationTrait;
++use Drupal\key\KeyRepositoryInterface;
+ use Drupal\smtp\AdvancedOptions;
+ use PHPMailer\PHPMailer\Exception as PHPMailerException;
+ use PHPMailer\PHPMailer\PHPMailer;
+@@ -79,6 +80,13 @@ class ConnectionTester {
+    */
+   protected $moduleHandler;
+ 
++  /**
++   * The key repository service.
++   *
++   * @var \Drupal\key\KeyRepositoryInterface
++   */
++  protected $keyRepository;
++
+   /**
+    * The SMTP ConnectionTester constructor.
+    *
+@@ -90,8 +98,10 @@ class ConnectionTester {
+    *   The Mail manager.
+    * @param \Drupal\Core\Extension\ModuleHandlerInterface|null $module_handler
+    *   The module handler. Leaving it out, as 8.x-1.4 allowed, is deprecated.
++   * @param \Drupal\key\KeyRepositoryInterface|null $key_repository
++   *   The key repository service.
+    */
+-  public function __construct(ConfigFactory $config_factory, LoggerInterface $logger, MailManagerInterface $mail_manager, ?ModuleHandlerInterface $module_handler = NULL) {
++  public function __construct(ConfigFactory $config_factory, LoggerInterface $logger, MailManagerInterface $mail_manager, ?ModuleHandlerInterface $module_handler = NULL, ?KeyRepositoryInterface $key_repository = NULL) {
+     if ($module_handler === NULL) {
+       @trigger_error('Calling ' . __METHOD__ . '() without the $module_handler argument is deprecated in smtp:8.x-1.5 and it is required in smtp:2.0.0. See https://www.drupal.org/node/3644943', E_USER_DEPRECATED);
+       // @phpstan-ignore-next-line
+@@ -102,6 +112,11 @@ class ConnectionTester {
+     $this->mailManager = $mail_manager;
+     $this->logger = $logger;
+     $this->moduleHandler = $module_handler;
++    if ($key_repository === NULL) {
++      // @phpstan-ignore-next-line
++      $key_repository = \Drupal::service('key.repository');
++    }
++    $this->keyRepository = $key_repository;
+ 
+     if (!class_exists(PHPMailer::class)) {
+       $this->logger->error('Unable to initialize PHPMailer, Class does not exist.');
+@@ -216,7 +231,7 @@ class ConnectionTester {
+         $this->phpMailer->Helo = $helo;
+       }
+       $username = $this->smtpConfig->get('smtp_username');
+-      $password = $this->smtpConfig->get('smtp_password');
++      $password = $this->getPassword();
+       if ($username && $password) {
+         $this->phpMailer->SMTPAuth = TRUE;
+         $this->phpMailer->Username = $username;
+@@ -233,4 +248,29 @@ class ConnectionTester {
+     return FALSE;
+   }
+ 
++  /**
++   * Retrieves the SMTP authentication password from the configured Key.
++   *
++   * The password is never stored in SMTP module configuration; it always
++   * comes from the Key entity referenced by the smtp_password_key setting.
++   *
++   * @return string
++   *   The SMTP password, or an empty string if no key is configured or the
++   *   configured key could not be loaded.
++   */
++  protected function getPassword() {
++    $key_id = $this->smtpConfig->get('smtp_password_key');
++    if (empty($key_id)) {
++      return '';
++    }
++
++    $key = $this->keyRepository->getKey($key_id);
++    if (!$key) {
++      $this->logger->error('The SMTP password key ({key_id}) could not be loaded.', ['key_id' => $key_id]);
++      return '';
++    }
++
++    return (string) $key->getKeyValue();
++  }
++
+ }
+diff --git a/src/Form/SMTPConfigForm.php b/src/Form/SMTPConfigForm.php
+index 6fca7a6..b671e0d 100644
+--- a/src/Form/SMTPConfigForm.php
++++ b/src/Form/SMTPConfigForm.php
+@@ -12,6 +12,7 @@ use Drupal\Core\Logger\RfcLogLevel;
+ use Drupal\Core\Messenger\MessengerInterface;
+ use Drupal\Core\Session\AccountProxyInterface;
+ use Drupal\Core\Url;
++use Drupal\key\KeyRepositoryInterface;
+ use PHPMailer\PHPMailer\PHPMailer;
+ use Symfony\Component\DependencyInjection\ContainerInterface;
+ 
+@@ -48,6 +49,13 @@ class SMTPConfigForm extends ConfigFormBase {
+    */
+   protected $moduleHandler;
+ 
++  /**
++   * The key repository service.
++   *
++   * @var \Drupal\key\KeyRepositoryInterface
++   */
++  protected $keyRepository;
++
+   /**
+    * Constructs a SMTPConfigForm object.
+    *
+@@ -63,6 +71,8 @@ class SMTPConfigForm extends ConfigFormBase {
+    *   The current user service.
+    * @param \Drupal\Core\Extension\ModuleHandlerInterface|null $module_handler
+    *   The module handler service.
++   * @param \Drupal\key\KeyRepositoryInterface|null $key_repository
++   *   The key repository service.
+    */
+   public function __construct(
+     ConfigFactoryInterface $config_factory,
+@@ -71,6 +81,7 @@ class SMTPConfigForm extends ConfigFormBase {
+     ?EmailValidatorInterface $email_validator = NULL,
+     ?AccountProxyInterface $current_user = NULL,
+     ?ModuleHandlerInterface $module_handler = NULL,
++    ?KeyRepositoryInterface $key_repository = NULL,
+   ) {
+ 
+     parent::__construct($config_factory, $typed_config);
+@@ -98,6 +109,12 @@ class SMTPConfigForm extends ConfigFormBase {
+       $module_handler = \Drupal::moduleHandler();
+     }
+     $this->moduleHandler = $module_handler;
++
++    if ($key_repository == NULL) {
++      /* @phpstan-ignore-next-line */
++      $key_repository = \Drupal::service('key.repository');
++    }
++    $this->keyRepository = $key_repository;
+   }
+ 
+   /**
+@@ -111,6 +128,7 @@ class SMTPConfigForm extends ConfigFormBase {
+       $container->get('email.validator'),
+       $container->get('current_user'),
+       $container->get('module_handler'),
++      $container->get('key.repository'),
+     );
+   }
+ 
+@@ -319,13 +337,15 @@ class SMTPConfigForm extends ConfigFormBase {
+       '#description' => $smtp_username_overridden ? $this->t('(Overridden) SMTP Username.') : $this->t('SMTP Username.'),
+       '#disabled' => $smtp_username_overridden,
+     ];
+-    $smtp_password_overridden = $settings->hasOverrides('smtp_password');
+-    $form['auth']['smtp_password'] = [
+-      '#type' => 'password',
++    $smtp_password_key_overridden = $settings->hasOverrides('smtp_password_key');
++    $form['auth']['smtp_password_key'] = [
++      '#type' => 'key_select',
+       '#title' => $this->t('Password'),
+-      '#default_value' => $settings->get('smtp_password'),
+-      '#description' => $smtp_password_overridden ? $this->t("(Overridden) SMTP password. If you have already entered your password before, you should leave this field blank, unless you want to change the stored password. Please note that this password will be stored as plain-text inside Drupal's core configuration variables.") : $this->t("SMTP password. If you have already entered your password before, you should leave this field blank, unless you want to change the stored password. Please note that this password will be stored as plain-text inside Drupal's core configuration variables."),
+-      '#disabled' => $smtp_password_overridden,
++      '#key_filters' => ['type' => 'authentication'],
++      '#default_value' => $settings->get('smtp_password_key'),
++      '#empty_option' => $this->t('- No key selected -'),
++      '#description' => $smtp_password_key_overridden ? $this->t('(Overridden) The <a href=":url">Key</a> holding the SMTP password. The password itself is never stored by the SMTP module; it is always retrieved from the selected key at send time.', [':url' => Url::fromRoute('entity.key.collection')->toString()]) : $this->t('The <a href=":url">Key</a> holding the SMTP password. The password itself is never stored by the SMTP module; it is always retrieved from the selected key at send time.', [':url' => Url::fromRoute('entity.key.collection')->toString()]),
++      '#disabled' => $smtp_password_key_overridden,
+     ];
+ 
+     $form['email_options'] = [
+@@ -430,18 +450,17 @@ class SMTPConfigForm extends ConfigFormBase {
+       $form_state->setErrorByName('smtp_reroute_address', $this->t('The provided reroute e-mail address is not valid.'));
+     }
+ 
+-    // If username is set empty, we must set both
+-    // username/password empty as well.
++    // If username is set empty, we must set the password key empty as well.
+     if (empty($values['smtp_username'])) {
+-      $values['smtp_password'] = '';
++      $form_state->setValue('smtp_password_key', '');
+     }
+-
+-    // A little hack. When form is presented,
+-    // the password is not shown (Drupal way of doing).
+-    // So, if user submits the form without changing the password,
+-    // we must prevent it from being reset.
+-    elseif (empty($values['smtp_password'])) {
+-      $form_state->unsetValue('smtp_password');
++    elseif (empty($values['smtp_password_key'])) {
++      $form_state->setErrorByName('smtp_password_key', $this->t('You must select a key containing the SMTP password. The password can no longer be entered directly; it must be stored in a Key.'));
++    }
++    // Verify the selected key exists, so a deleted or mistyped key
++    // ID is caught here rather than silently failing SMTP authentication.
++    elseif (!$this->keyRepository->getKey($values['smtp_password_key'])) {
++      $form_state->setErrorByName('smtp_password_key', $this->t('The selected SMTP password key could not be found. It may have been deleted.'));
+     }
+   }
+ 
+@@ -456,8 +475,8 @@ class SMTPConfigForm extends ConfigFormBase {
+     $mail_system = $mail_config->get('interface.default');
+ 
+     // Updating config vars.
+-    if (isset($values['smtp_password']) && !$settings->hasOverrides('smtp_password')) {
+-      $config->set('smtp_password', $values['smtp_password']);
++    if (isset($values['smtp_password_key']) && !$settings->hasOverrides('smtp_password_key')) {
++      $config->set('smtp_password_key', $values['smtp_password_key']);
+     }
+     if (!$settings->hasOverrides('smtp_on')) {
+       $config->set('smtp_on', $values['smtp_on'] == 'on')->save();
+diff --git a/src/Plugin/Mail/SMTPMailSystem.php b/src/Plugin/Mail/SMTPMailSystem.php
+index 92f5d63..a46789c 100644
+--- a/src/Plugin/Mail/SMTPMailSystem.php
++++ b/src/Plugin/Mail/SMTPMailSystem.php
+@@ -17,6 +17,7 @@ use Drupal\Core\Render\RendererInterface;
+ use Drupal\Core\Session\AccountProxyInterface;
+ use Drupal\Core\StringTranslation\StringTranslationTrait;
+ use Drupal\Core\StringTranslation\TranslatableMarkup;
++use Drupal\key\KeyRepositoryInterface;
+ use Drupal\smtp\AdvancedOptions;
+ use PHPMailer\PHPMailer\Exception;
+ use PHPMailer\PHPMailer\PHPMailer;
+@@ -124,6 +125,13 @@ class SMTPMailSystem implements MailInterface, ContainerFactoryPluginInterface {
+    */
+   protected $renderer;
+ 
++  /**
++   * The key repository service.
++   *
++   * @var \Drupal\key\KeyRepositoryInterface
++   */
++  protected $keyRepository;
++
+   /**
+    * The session object.
+    *
+@@ -173,8 +181,10 @@ class SMTPMailSystem implements MailInterface, ContainerFactoryPluginInterface {
+    *   The renderer.
+    * @param \Symfony\Component\HttpFoundation\Session\SessionInterface $session
+    *   The session.
++   * @param \Drupal\key\KeyRepositoryInterface|null $key_repository
++   *   The key repository service.
+    */
+-  public function __construct(array $configuration, $plugin_id, $plugin_definition, LoggerChannelInterface|LoggerChannelFactoryInterface $logger, MessengerInterface $messenger, EmailValidatorInterface $emailValidator, ConfigFactoryInterface $config_factory, AccountProxyInterface $account, FileSystemInterface $file_system, MimeTypeGuesserInterface $mime_type_guesser, RendererInterface $renderer, SessionInterface $session) {
++  public function __construct(array $configuration, $plugin_id, $plugin_definition, LoggerChannelInterface|LoggerChannelFactoryInterface $logger, MessengerInterface $messenger, EmailValidatorInterface $emailValidator, ConfigFactoryInterface $config_factory, AccountProxyInterface $account, FileSystemInterface $file_system, MimeTypeGuesserInterface $mime_type_guesser, RendererInterface $renderer, SessionInterface $session, ?KeyRepositoryInterface $key_repository = NULL) {
+     $this->smtpConfig = $config_factory->get('smtp.settings');
+     $this->smtpAdvancedConfig = $config_factory->get('smtp.advanced');
+     if ($logger instanceof LoggerChannelFactoryInterface) {
+@@ -191,6 +201,11 @@ class SMTPMailSystem implements MailInterface, ContainerFactoryPluginInterface {
+     $this->mimeTypeGuesser = $mime_type_guesser;
+     $this->renderer = $renderer;
+     $this->session = $session;
++    if ($key_repository === NULL) {
++      // @phpstan-ignore-next-line
++      $key_repository = \Drupal::service('key.repository');
++    }
++    $this->keyRepository = $key_repository;
+   }
+ 
+   /**
+@@ -221,7 +236,8 @@ class SMTPMailSystem implements MailInterface, ContainerFactoryPluginInterface {
+       $container->get('file_system'),
+       $container->get('file.mime_type.guesser'),
+       $container->get('renderer'),
+-      $container->get('session')
++      $container->get('session'),
++      $container->get('key.repository')
+     );
+   }
+ 
+@@ -730,7 +746,7 @@ class SMTPMailSystem implements MailInterface, ContainerFactoryPluginInterface {
+ 
+     // Set the authentication settings.
+     $username = $this->smtpConfig->get('smtp_username');
+-    $password = $this->smtpConfig->get('smtp_password');
++    $password = $this->getPassword();
+ 
+     // If username and password are given, use SMTP authentication.
+     if ($username != '' && $password != '') {
+@@ -1094,9 +1110,9 @@ class SMTPMailSystem implements MailInterface, ContainerFactoryPluginInterface {
+    *   The sanitized debug message.
+    */
+   protected function sanitizeDebugMessage($message) {
+-    // Get the username and password from config for more accurate masking.
++    // Get the username and password for more accurate masking.
+     $username = $this->smtpConfig->get('smtp_username');
+-    $password = $this->smtpConfig->get('smtp_password');
++    $password = $this->getPassword();
+ 
+     // Mask AUTH PLAIN commands (base64-encoded username:password).
+     // Pattern: AUTH PLAIN followed by base64 string.
+@@ -1178,4 +1194,29 @@ class SMTPMailSystem implements MailInterface, ContainerFactoryPluginInterface {
+     return AdvancedOptions::fromValues((array) $this->smtpAdvancedConfig->get());
+   }
+ 
++  /**
++   * Retrieves the SMTP authentication password from the configured Key.
++   *
++   * The password is never stored in SMTP module configuration; it always
++   * comes from the Key entity referenced by the smtp_password_key setting.
++   *
++   * @return string
++   *   The SMTP password, or an empty string if no key is configured or the
++   *   configured key could not be loaded.
++   */
++  protected function getPassword() {
++    $key_id = $this->smtpConfig->get('smtp_password_key');
++    if (empty($key_id)) {
++      return '';
++    }
++
++    $key = $this->keyRepository->getKey($key_id);
++    if (!$key) {
++      $this->logger->error('The SMTP password key (@key_id) could not be loaded.', ['@key_id' => $key_id]);
++      return '';
++    }
++
++    return (string) $key->getKeyValue();
++  }
++
+ }
