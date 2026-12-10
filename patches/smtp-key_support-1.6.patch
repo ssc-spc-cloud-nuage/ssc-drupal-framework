@@ -28,15 +28,17 @@ index 6e5dbc0..323b610 100644
        type: email
        label: 'E-mail from address'
 diff --git a/smtp.info.yml b/smtp.info.yml
-index 7b87e78..7ef87d7 100644
+index 7b87e78..9032fd7 100644
 --- a/smtp.info.yml
 +++ b/smtp.info.yml
-@@ -4,3 +4,5 @@ package: Mail
- type: module
- core_version_requirement: ^10.3 || ^11 || ^12
- configure: smtp.config
+@@ -1,5 +1,7 @@
+ name: SMTP Authentication Support
+ description: "Allow for site emails to be sent through an SMTP server of your choice."
 +dependencies:
 +  - key:key
+ package: Mail
+ type: module
+ core_version_requirement: ^10.3 || ^11 || ^12
 diff --git a/smtp.post_update.php b/smtp.post_update.php
 index 1141169..c25ffdd 100644
 --- a/smtp.post_update.php
