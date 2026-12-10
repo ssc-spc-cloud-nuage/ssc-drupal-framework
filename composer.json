@@ -294,7 +294,8 @@
                 "3025039 - remove error on non-translable field on translation": "https://www.drupal.org/files/issues/2024-05-01/3025039-94.patch",
                 "local - Show IDs in Views rearrange fields modal": "https://raw.githubusercontent.com/ssc-spc-cloud-nuage/ssc-drupal-framework/main/patches/core-show_ids_views_rearrange.patch",
                 "local - core HACK to handle daterange nontranslated bug": "https://raw.githubusercontent.com/ssc-spc-cloud-nuage/ssc-drupal-framework/main/patches/core-HACK-handle_nontranslated_daterange_fields.patch",
-                "2916876 - LB block visiblity": "https://www.drupal.org/files/issues/2025-07-23/2916876-3091898-11.2.2-262_0.patch"
+                "2916876 - LB block visiblity": "https://www.drupal.org/files/issues/2025-07-23/2916876-3091898-11.2.2-262_0.patch",
+                "local - (2920285) update report stuck on no available releases": "https://raw.githubusercontent.com/ssc-spc-cloud-nuage/ssc-drupal-framework/main/patches/core-2920285-update_report_stuck-11.4.patch"
             },
             "drupal/azure_key_vault": {
                 "3595736 - allow Key machine names with underscores (separate Azure secret name)": "https://git.drupalcode.org/-/project/72403/uploads/eb62fe5c0b916426e4aa3c59e1edf59f/azure_key_vault-secret-name-underscores.patch",

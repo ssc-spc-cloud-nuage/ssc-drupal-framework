@@ -1,0 +1,29 @@
+diff --git a/core/modules/update/src/UpdateProcessor.php b/core/modules/update/src/UpdateProcessor.php
+index a34adb3..4cbb006 100644
+--- a/core/modules/update/src/UpdateProcessor.php
++++ b/core/modules/update/src/UpdateProcessor.php
+@@ -132,6 +132,12 @@ class UpdateProcessor implements UpdateProcessorInterface {
+   public function createFetchTask($project) {
+     if (empty($this->fetchTasks)) {
+       $this->fetchTasks = $this->fetchTaskStore->getAll();
++      // Task records without any queue items are left over, for example from
++      // an uninstall or a database import, and would block fetching forever.
++      if ($this->fetchTasks && !$this->fetchQueue->numberOfItems()) {
++        $this->fetchTaskStore->deleteAll();
++        $this->fetchTasks = [];
++      }
+     }
+     if (empty($this->fetchTasks[$project['name']])) {
+       $this->fetchQueue->createItem($project);
+diff --git a/core/modules/update/update.install b/core/modules/update/update.install
+index 1bd95bb..24c2da1 100644
+--- a/core/modules/update/update.install
++++ b/core/modules/update/update.install
+@@ -22,6 +22,7 @@ function update_uninstall(): void {
+ 
+   $queue = \Drupal::queue('update_fetch_tasks');
+   $queue->deleteQueue();
++  \Drupal::keyValue('update_fetch_task')->deleteAll();
+ }
+ 
+ /**
