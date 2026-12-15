@@ -286,7 +286,7 @@
                 "2950758 - dont show fields just because twig debug enabled": "https://www.drupal.org/files/issues/2026-04-17/2950758-61.patch",
                 "3306820 - show field name on Manage Display": "https://www.drupal.org/files/issues/2022-08-30/3306820-machine-name-in-field-ui-table_0.patch",
                 "local - CTA block failing to translate on Test": "https://raw.githubusercontent.com/ssc-spc-cloud-nuage/ssc-drupal-framework/main/patches/core-hack-custom-block-config.patch",
-                "3027240 - Undefined index: #parents FormState.php": "https://git.drupalcode.org/project/drupal/-/merge_requests/5230.diff",
+                "3027240 - Undefined index: #parents FormState.php": "https://git.drupalcode.org/project/drupal/-/compare/436dee4bcbc7781ab6bfe4e90862d8f60a6aa0b0...f77ed97f07ba4b5274e9ad590342dd9435264eeb?format=diff",
                 "local - LB fails when custom block missing": "https://raw.githubusercontent.com/ssc-spc-cloud-nuage/ssc-drupal-framework/main/patches/lb_inline-block-missing-11.4.patch",
                 "local - add TZ alter": "https://raw.githubusercontent.com/ssc-spc-cloud-nuage/ssc-drupal-framework/main/patches/core-tz_alter.patch",
                 "3332416 - fix CK5 extending out of container": "https://www.drupal.org/files/issues/2024-04-09/3332416-79.patch",
@@ -324,7 +324,7 @@
             },
             "drupal/diff": {
                 "3227907 (local) - show EN current revision": "https://raw.githubusercontent.com/ssc-spc-cloud-nuage/ssc-drupal-framework/main/patches/diff-3227907-show_current_on_all_translations.patch",
-                "2882334 - pager fix": "https://git.drupalcode.org/project/diff/-/merge_requests/42.diff",
+                "2882334 - pager fix": "https://git.drupalcode.org/project/diff/-/compare/57c5b62438b3ea159eee30f98d71f8f15647bd54...a032b65ddaca3784c6130967173c00001e7fda12?format=diff",
                 "3004705 - fix getModerationState() for translations": "https://www.drupal.org/files/issues/2026-08-26/diff-3004705-48.patch",
                 "2954352 - fix local tasks on revisions page": "https://www.drupal.org/files/issues/2026-08-13/diff-add_local_tasks-2954352-34.patch"
             },
@@ -378,7 +378,7 @@
             },
             "drupal/openid_connect": {
                 "local - add login redirect hook": "https://raw.githubusercontent.com/ssc-spc-cloud-nuage/ssc-drupal-framework/main/patches/openid_connect-login_redirect_alter-3.x-session.patch",
-                "3375886 - Squelch noise about iss_allowed_domains": "https://git.drupalcode.org/project/openid_connect/-/merge_requests/86.patch",
+                "3375886 - Squelch noise about iss_allowed_domains": "https://git.drupalcode.org/project/openid_connect/-/compare/0ee1bc0ef4eebce4d2a20742fda8ed34e8f44440...02e871ca2fde9f9bd089161e15041a40f8557e76?format=diff",
                 "local (3383036) - remove lang prefix from redirect url": "https://raw.githubusercontent.com/ssc-spc-cloud-nuage/ssc-drupal-framework/main/patches/openid_connect-3383036-36-3.0-alpha9.patch"
             },
             "drupal/openid_connect_windows_aad": {
@@ -395,7 +395,7 @@
             },
             "drupal/readmore": {
                 "2185649 - reduce effect": "https://www.drupal.org/files/issues/2021-12-02/remove_slide_effect-2185649-5.patch",
-                "3183680 - use processed text": "https://git.drupalcode.org/project/readmore/-/merge_requests/3.patch",
+                "3183680 - use processed text": "https://git.drupalcode.org/project/readmore/-/compare/cb4490933b92e4089f5c79bfc3ad4bce48f1bf75...d144a36e2c13d757d73931b6fe364c48ea0d42db?format=diff",
                 "local - custom read more / read less text": "https://raw.githubusercontent.com/ssc-spc-cloud-nuage/ssc-drupal-framework/main/patches/readmore_text_format_and_custom_text.patch"
             },
             "drupal/search_api": {
