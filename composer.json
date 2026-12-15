@@ -342,6 +342,9 @@
             "drupal/feeds": {
                 "3261687 - A stray renderRoot() invocation is causing bubbling of attached assets to break": "https://www.drupal.org/files/issues/2022-04-22/feeds-renderRoot-issue-3261687-5.patch"
             },
+            "drupal/form_mode_manager": {
+                "3608797 - submitForm(): void for core 11.4": "https://www.drupal.org/files/issues/2026-09-15/3608797-mr27-7.patch"
+            },
             "drupal/group": {
                 "3336280 - Fixes /admin/content page in certain scenarios.": "https://git.drupalcode.org/project/group/-/merge_requests/121.patch"
             },
