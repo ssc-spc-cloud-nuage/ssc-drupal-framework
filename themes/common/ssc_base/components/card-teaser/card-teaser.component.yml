@@ -63,6 +63,9 @@ props:
       default: 0
 
 slots:
+  flag:
+    title: Flag
+    description: Status flag shown above the title (e.g. ICN Cancelled/Updated)
   summary:
     title: Summary
     description: Card summary

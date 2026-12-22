@@ -34,6 +34,7 @@
 
     <div class="card__body">
       <div class="glossary-context-class">{{ context }}</div>
+      {% block flag %}{% endblock %}
       <h3 class="card__title">
         {% if link %}
           <a href="{{ link }}" class="stretched-link card__link">
